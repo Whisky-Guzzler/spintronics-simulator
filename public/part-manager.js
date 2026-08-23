@@ -12,6 +12,7 @@ import { PhonographPart } from './parts/phonograph-part.js';
 import { TilePart } from './parts/tile-part.js'
 import { TileConnectorPart } from './parts/tile-connector-part.js'
 import { Chain } from './chain.js'
+import { getDistinctAvailableSprocketLevels } from './sprocket-availability.mjs';
 
 import { worldScale } from './constants.js';
 import { tileSpacing } from './constants.js';
@@ -642,6 +643,23 @@ export class PartManager {
                 continue;
 
             retVal.push(l);
+        }
+
+        return retVal;
+    }
+
+    getAllDistinctAvailableSprockets()
+    {
+        let retVal = [];
+
+        for (let partIndex = 0; partIndex < this.parts.length; partIndex++)
+        {
+            let availableLevels = getDistinctAvailableSprocketLevels(
+                this.parts[partIndex],
+                (level) => this.isSprocketAvailable(partIndex, level));
+
+            for (let level of availableLevels)
+                retVal.push({partIndex, level});
         }
 
         return retVal;

@@ -1356,6 +1356,7 @@ function onZoomOutClicked(name, newToggleState)
 var objects = {};
 function onSwitchToggled (name, newToggleState)
 {
+    clearHighlight.bind(self)();
     self.chainbutton.setToggleState(false);
     self.junctionbutton.setToggleState(false);
     self.motorbutton.setToggleState(false);
@@ -1379,6 +1380,7 @@ function onSwitchToggled (name, newToggleState)
     {
         self.chainbutton.setToggleState(true);
         mouseImage.setVisible(false);
+        drawAvailableSprocketGuides.bind(self)();
     }
     else if (name == 'junction')
     {
@@ -1504,24 +1506,7 @@ function onPointerMove(pointer)
     {
         if (partManager.isInTheMiddleOfBuildingAChain() == false)
         {
-            // We haven't drawn any of the chain, yet. So when the mouse is over a part, draw arrows to choose which way the chain should go.
-            // Search for a part that has a sprocket circle on which the cursor is over.
-
-            var nearestSprocket = partManager.getSprocketAtPoint.bind(partManager)(worldPointer.x, worldPointer.y);
-            if (nearestSprocket != null) {
-                // Check to see if there are any levels without a chain on the sprocket.
-                let availableLevels = partManager.getAllLevelsWithSameRadiusThatAreAvailableOnThisPart(nearestSprocket.partIndex, nearestSprocket.level)
-
-                if (availableLevels.length > 0) {//partManager.isSprocketAvailable(nearestSprocket.partIndex, nearestSprocket.level)) {
-                    // Draw a highlight circle where the sprocket is
-                    var sprocketBounds = partManager.getSprocketBounds(nearestSprocket.partIndex, nearestSprocket.level);
-                    if (worldPointer.x < sprocketBounds.x) {
-                        drawHighlight.bind(this)(sprocketBounds.x, sprocketBounds.y, sprocketBounds.radius, sprocketBounds.thickness, 90, true);
-                    } else {
-                        drawHighlight.bind(this)(sprocketBounds.x, sprocketBounds.y, sprocketBounds.radius, sprocketBounds.thickness, 90, false);
-                    }
-                }
-            }
+            drawAvailableSprocketGuides.bind(this)();
         }
         else
         {
@@ -1580,15 +1565,29 @@ function onPointerMove(pointer)
     }
 }
 
+function drawAvailableSprocketGuides()
+{
+    let availableSprockets = partManager.getAllDistinctAvailableSprockets();
+    for (let sprocket of availableSprockets)
+    {
+        let bounds = partManager.getSprocketBounds(sprocket.partIndex, sprocket.level);
+        drawHighlight.bind(this)(bounds.x, bounds.y, bounds.radius, bounds.thickness, 90, true);
+        drawHighlight.bind(this)(bounds.x, bounds.y, bounds.radius, bounds.thickness, 90, false);
+    }
+}
+
 function drawHighlight(centerX, centerY, radius, thickness, angle, cw)
 {
     const arrowOffset = 20;
     const arrowAngleExtents = 30;
     const arrowHeadThickness = 26;
 
-    this.highlightGraphics = this.add.graphics(0, 0, true);
-    // Set to the top-most depth
-    this.highlightGraphics.setDepth(20);
+    if (this.highlightGraphics == null)
+    {
+        this.highlightGraphics = this.add.graphics(0, 0, true);
+        // Set to the top-most depth
+        this.highlightGraphics.setDepth(20);
+    }
     this.highlightGraphics.lineStyle(thickness, 0x00FF00, 0.65);
     this.highlightGraphics.fillStyle(0x00FF00, 0.65);
 
